@@ -1,0 +1,10 @@
+# O que não precisa ir para dentro da imagem Docker (deixa o build mais rápido e seguro).
+target/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+docs/
+exemplos/
+.env

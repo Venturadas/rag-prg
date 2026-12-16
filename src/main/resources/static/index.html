@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Perguntar · Regras do condomínio</title>
+  <meta name="description" content="Tire dúvidas sobre as regras do condomínio com o trecho exato da convenção, do regimento e das atas.">
+  <meta name="theme-color" content="#1f3d31">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilo.css">
+  <script type="module" src="js/perguntar.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo__conteudo">
+      <a class="marca" href="/">
+        <span class="marca__simbolo" aria-hidden="true">§</span>
+        <span class="marca__nome">Regras do condomínio</span>
+      </a>
+      <nav class="navegacao" aria-label="Páginas">
+        <a href="/" aria-current="page">Perguntar</a>
+        <a href="documentos.html">Documentos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pagina">
+    <!-- Boas-vindas: some depois da primeira pergunta. -->
+    <section id="boas-vindas">
+      <div class="papel folha-de-rosto">
+        <h1 class="titulo">Pergunte sobre as regras do prédio.</h1>
+        <p class="introducao">
+          A resposta vem da convenção, do regimento interno e das atas de assembleia,
+          sempre com o trecho do documento para você conferir.
+        </p>
+      </div>
+      <ul class="sugestoes" aria-label="Perguntas de exemplo">
+        <li><button type="button" class="sugestao" data-sugestao>Pode fazer obra no sábado?</button></li>
+        <li><button type="button" class="sugestao" data-sugestao>Posso ter cachorro no apartamento?</button></li>
+        <li><button type="button" class="sugestao" data-sugestao>Até que horas a piscina funciona?</button></li>
+        <li><button type="button" class="sugestao" data-sugestao>Como reservo o salão de festas?</button></li>
+      </ul>
+    </section>
+
+    <!-- Perguntas e respostas da conversa. aria-live faz o leitor de tela anunciar cada resposta. -->
+    <ol id="conversa" class="conversa" aria-live="polite"></ol>
+  </main>
+
+  <div class="compositor">
+    <form id="form-pergunta" class="compositor__formulario">
+      <label for="campo-pergunta" class="visualmente-oculto">Sua pergunta</label>
+      <div class="compositor__campo">
+        <textarea id="campo-pergunta" name="pergunta" rows="1" maxlength="500"
+                  placeholder="Escreva sua pergunta" autocomplete="off" required></textarea>
+        <button type="submit" class="botao">Perguntar</button>
+      </div>
+      <p class="compositor__aviso">Respostas geradas por IA a partir dos documentos. Confira sempre o trecho citado.</p>
+    </form>
+  </div>
+
+  <!-- Modelos de HTML preenchidos pelo JavaScript (mais legível que montar tudo com createElement). -->
+  <template id="modelo-troca">
+    <li class="troca">
+      <p class="pergunta"></p>
+      <div class="resposta"></div>
+    </li>
+  </template>
+
+  <template id="modelo-folha">
+    <article class="papel folha" tabindex="-1">
+      <span class="folha__numero" aria-hidden="true"></span>
+      <div class="folha__cabecalho">
+        <p class="folha__rotulo"></p>
+        <p class="folha__pagina"></p>
+      </div>
+      <p class="folha__origem"></p>
+      <p class="folha__secao"></p>
+      <blockquote class="folha__texto"></blockquote>
+    </article>
+  </template>
+</body>
+</html>

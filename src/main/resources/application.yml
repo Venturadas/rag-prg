@@ -1,0 +1,98 @@
+# Configuração da aplicação.
+# Segredos e endereços NUNCA ficam aqui: vêm de variáveis de ambiente (veja o README e o .env.example).
+#   SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD  → banco (Supabase)
+#   ANTHROPIC_API_KEY e ANTHROPIC_MODEL             → Claude (respostas)
+#   OPENAI_API_KEY                                  → embeddings
+#   RAG_ADMIN_SENHA                                 → senha do síndico
+
+spring:
+  application:
+    name: condominio-rag
+
+  datasource:
+    hikari:
+      # O plano gratuito do Supabase limita as conexões; 5 sobra para este app.
+      maximum-pool-size: 5
+
+  jpa:
+    # Desliga o "open session in view": consultas ao banco ficam só na camada de service.
+    open-in-view: false
+    hibernate:
+      # Quem cria e altera tabelas é o Flyway. O Hibernate só confere se a entidade bate com o banco.
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: condominio
+
+  flyway:
+    # Tudo do projeto mora no schema "condominio". No Supabase, o schema "public" fica exposto na
+    # API REST automática; usar um schema próprio deixa as tabelas fora dela.
+    schemas: condominio
+    default-schema: condominio
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
+  ai:
+    # Os dois provedores estão no projeto; aqui escolhemos qual faz o quê.
+    # Para usar só a OpenAI (uma chave só), defina SPRING_AI_MODEL_CHAT=openai.
+    model:
+      chat: anthropic
+      embedding: openai
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+      decision: none
+    anthropic:
+      timeout: 90s
+      chat:
+        # O modelo vem do ambiente para trocar de versão sem recompilar.
+        model: ${ANTHROPIC_MODEL}
+        # Teto da resposta (inclui o "raciocínio" interno do modelo). Só os tokens usados são cobrados.
+        max-tokens: 16000
+    openai:
+      embedding:
+        # Gera vetores de 1536 números. A coluna "embedding" da tabela trecho tem esse mesmo tamanho:
+        # trocar de modelo exige uma migração nova e o reenvio dos documentos.
+        model: text-embedding-3-small
+    vectorstore:
+      pgvector:
+        # A tabela é criada pelo Flyway (db/migration), não pelo Spring AI: assim o banco é versionado.
+        initialize-schema: false
+        schema-name: condominio
+        table-name: trecho
+        dimensions: 1536
+        distance-type: cosine_distance
+        index-type: hnsw
+
+rag:
+  busca:
+    # Quantos trechos vão para a IA a cada pergunta. Mais trechos = mais contexto, porém mais custo.
+    quantidade-trechos: 6
+    # Similaridade de cosseno mínima (0 a 1). Abaixo disso o trecho é considerado sem relação.
+    similaridade-minima: 0.3
+  limite:
+    perguntas-por-minuto: 20
+  admin:
+    usuario: sindico
+    # senha: obrigatória, vem de RAG_ADMIN_SENHA (mínimo 8 caracteres)
+
+server:
+  # O Render informa a porta pela variável PORT; localmente usamos 8080.
+  port: ${PORT:8080}
+  tomcat:
+    threads:
+      # Bem abaixo do padrão (200): sobra memória num servidor pequeno e um condomínio não precisa de mais.
+      max: 50
+  # Atrás do proxy HTTPS do Render, usa os cabeçalhos X-Forwarded-* para montar URLs corretas (Location).
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Só o /actuator/health fica público (o Render usa para saber se o app está de pé).
+        include: health

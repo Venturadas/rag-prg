@@ -1,0 +1,888 @@
+/*
+ * Estilo das duas telas (Perguntar e Documentos).
+ *
+ * Ideia visual: o trecho citado parece uma página do livro de atas do condomínio, em papel
+ * pautado com a margem vermelha. Isso mostra, sem precisar explicar, que aquele texto é o
+ * documento oficial. O resto da tela fica discreto para não competir com ele.
+ *
+ * Duas fontes com papéis diferentes:
+ * - Atkinson Hyperlegible Next: a "voz" do assistente e da interface. Foi desenhada para quem
+ *   enxerga pouco, o que ajuda moradores de todas as idades.
+ * - Besley: a "voz" do documento (trechos, artigos, títulos de documentos).
+ * As fontes são servidas pelo próprio app (a política de segurança não permite fontes externas).
+ */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Besley";
+  src: url("../fonts/besley.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Besley";
+  src: url("../fonts/besley-italico.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ===== Variáveis (cores, fontes, medidas) ===== */
+:root {
+  --capa: #1f3d31;          /* verde da capa do livro de atas: marca e cabeçalho */
+  --tinta: #2446a6;         /* azul de caneta: ações, links e marcadores de fonte */
+  --tinta-escura: #1b3580;
+  --tinta-fundo: #e8edf8;
+  --margem: #d04a3f;        /* vermelho da margem do papel pautado (só no papel) */
+  --pauta: #d9e4ef;         /* linhas azuladas do papel */
+  --grafite: #1b2420;       /* texto principal */
+  --apagado: #56625c;       /* texto secundário (contraste AA no branco e no fundo) */
+  --fundo: #eef1ec;
+  --papel: #ffffff;
+  --borda: #d3dad4;
+  --erro: #a3261d;
+  --sucesso: #1d6a44;
+
+  --fonte-interface: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte-documento: "Besley", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  /* Altura de cada linha do papel pautado: o texto da folha usa a mesma entrelinha. */
+  --linha-do-papel: 1.75rem;
+  --largura-de-leitura: 46rem;
+}
+
+/* ===== Base ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--fonte-interface);
+  font-size: 1.0625rem; /* 17px: confortável no celular, inclusive para quem tem vista cansada */
+  line-height: 1.55;
+  color: var(--grafite);
+  background: var(--fundo);
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--tinta);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Foco sempre visível para quem navega pelo teclado. */
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Esconde da tela, mas mantém para leitores de tela e para o foco do teclado. */
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== Cabeçalho ===== */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--capa);
+  color: #fff;
+}
+
+.topo__conteudo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, calc(var(--largura-de-leitura) + 2.5rem));
+  margin: 0 auto;
+  padding: 0.65rem 1.25rem;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.marca__simbolo {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1.5px solid rgb(255 255 255 / 55%);
+  border-radius: 4px;
+  font-family: var(--fonte-documento);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.navegacao {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.navegacao a {
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  color: rgb(255 255 255 / 80%);
+  text-decoration: none;
+}
+
+.navegacao a:hover {
+  color: #fff;
+}
+
+.navegacao a[aria-current="page"] {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
+
+/* ===== Página ===== */
+.pagina {
+  flex: 1;
+  width: min(100%, calc(var(--largura-de-leitura) + 2.5rem));
+  margin: 0 auto;
+  padding: 2rem 1.25rem 1.5rem;
+}
+
+.titulo {
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.introducao {
+  margin-top: 0.75rem;
+  max-width: 38rem;
+  color: var(--apagado);
+  font-size: 1.125rem;
+}
+
+/* ===== Papel pautado (o elemento marcante) =====
+ * Linhas azuis horizontais no ritmo da entrelinha + margem vermelha dupla à esquerda,
+ * como nas folhas do livro de atas. É usado na folha de rosto e em cada trecho citado. */
+.papel {
+  --recuo-da-margem: 3.25rem;
+  position: relative;
+  padding: var(--linha-do-papel) 1.25rem var(--linha-do-papel) calc(var(--recuo-da-margem) + 1rem);
+  background-color: var(--papel);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--linha-do-papel) - 1px),
+    var(--pauta) calc(var(--linha-do-papel) - 1px),
+    var(--pauta) var(--linha-do-papel)
+  );
+  background-position: 0 var(--linha-do-papel);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgb(31 61 49 / 8%),
+    0 10px 28px -16px rgb(31 61 49 / 35%);
+}
+
+/* A margem vermelha dupla. */
+.papel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--recuo-da-margem);
+  width: 4px;
+  border-left: 1.5px solid var(--margem);
+  border-right: 1px solid color-mix(in srgb, var(--margem) 55%, transparent);
+  opacity: 0.75;
+}
+
+/* ===== Tela Perguntar ===== */
+.folha-de-rosto {
+  margin-bottom: 1.5rem;
+}
+
+.folha-de-rosto .titulo {
+  font-family: var(--fonte-documento);
+  font-weight: 600;
+  /* Cada linha do título ocupa duas linhas do papel, para assentar nas pautas. */
+  line-height: calc(var(--linha-do-papel) * 2);
+  max-width: 18ch;
+}
+
+.folha-de-rosto .introducao {
+  margin-top: var(--linha-do-papel);
+  line-height: var(--linha-do-papel);
+  color: var(--grafite);
+}
+
+.sugestoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sugestao {
+  padding: 0.55rem 1rem;
+  border: 1.5px solid var(--borda);
+  border-radius: 999px;
+  background: var(--papel);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sugestao:hover {
+  border-color: var(--tinta);
+  color: var(--tinta);
+}
+
+.conversa {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A pergunta do morador, alinhada à direita como num aplicativo de mensagens. */
+.pergunta {
+  align-self: flex-end;
+  max-width: min(85%, 34rem);
+  margin-left: auto;
+  padding: 0.65rem 1rem;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--tinta-fundo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.resposta {
+  margin-top: 1rem;
+}
+
+.resposta__texto {
+  max-width: 40rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.resposta__dica {
+  margin-top: 0.5rem;
+  color: var(--apagado);
+}
+
+.resposta--erro .resposta__texto {
+  color: var(--erro);
+}
+
+.resposta--erro .botao {
+  margin-top: 0.75rem;
+}
+
+/* "Procurando nos documentos": uma linha de tinta que se escreve sob o texto. */
+.carregando {
+  display: inline-block;
+  color: var(--apagado);
+}
+
+.carregando::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 0.3rem;
+  background: var(--tinta);
+  transform-origin: left;
+  animation: escrevendo 1.4s ease-in-out infinite;
+}
+
+@keyframes escrevendo {
+  0% { transform: scaleX(0); opacity: 1; }
+  70% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* O número que liga a frase da resposta ao trecho citado. */
+.marcador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  margin: 0 0.1em;
+  padding: 0 0.3em;
+  border: 1.5px solid var(--tinta);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.15em;
+  cursor: pointer;
+}
+
+.marcador:hover {
+  background: var(--tinta);
+  color: #fff;
+}
+
+.fontes {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+/* ===== Folha (um trecho citado) ===== */
+.folha {
+  --recuo-da-margem: 2.75rem;
+  scroll-margin-top: 5rem;
+  transition: box-shadow 0.3s ease;
+}
+
+.folha__numero {
+  position: absolute;
+  top: calc(var(--linha-do-papel) * 0.5);
+  left: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1.5px solid var(--tinta);
+  border-radius: 999px;
+  color: var(--tinta);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Cabeçalho da folha: o artigo à esquerda e a página no canto, como o número da folha do livro. */
+.folha__cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  line-height: var(--linha-do-papel);
+}
+
+.folha__rotulo {
+  font-family: var(--fonte-documento);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.folha__pagina {
+  flex-shrink: 0;
+  color: var(--apagado);
+  font-family: var(--fonte-documento);
+  font-style: italic;
+}
+
+.folha__origem,
+.folha__secao {
+  line-height: var(--linha-do-papel);
+  color: var(--apagado);
+  font-size: 0.95rem;
+}
+
+.folha__secao {
+  font-family: var(--fonte-documento);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.folha__texto {
+  margin: var(--linha-do-papel) 0 0;
+  font-family: var(--fonte-documento);
+  font-size: 1.0625rem;
+  line-height: var(--linha-do-papel);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Quando o morador toca no marcador [1], a folha correspondente é destacada por um instante. */
+.folha--destaque {
+  box-shadow:
+    0 0 0 3px var(--tinta),
+    0 10px 28px -16px rgb(31 61 49 / 35%);
+}
+
+/* ===== Caixa de pergunta (fixa no pé da tela) ===== */
+.compositor {
+  position: sticky;
+  bottom: 0;
+  padding: 1rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--fundo) 75%, rgb(238 241 236 / 0%));
+}
+
+.compositor__formulario {
+  width: min(100%, var(--largura-de-leitura));
+  margin: 0 auto;
+}
+
+.compositor__campo {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  border: 1.5px solid var(--borda);
+  border-radius: 14px;
+  background: var(--papel);
+}
+
+/* O contorno de foco fica na caixa inteira, não só no campo de texto. */
+.compositor__campo:focus-within {
+  border-color: var(--tinta);
+  box-shadow: 0 0 0 3px var(--tinta-fundo);
+}
+
+.compositor__campo textarea {
+  flex: 1;
+  min-height: 2.75rem;
+  max-height: 9.5rem;
+  padding: 0.55rem 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  resize: none;
+  line-height: 1.5;
+}
+
+.compositor__aviso {
+  margin-top: 0.4rem;
+  color: var(--apagado);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ===== Botões ===== */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem; /* alvo de toque confortável no celular */
+  padding: 0.6rem 1.1rem;
+  border: 1.5px solid var(--tinta);
+  border-radius: 10px;
+  background: var(--tinta);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao:hover {
+  background: var(--tinta-escura);
+  border-color: var(--tinta-escura);
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.botao--secundario {
+  background: transparent;
+  color: var(--tinta);
+}
+
+.botao--secundario:hover {
+  background: var(--tinta-fundo);
+  color: var(--tinta-escura);
+}
+
+.botao--perigo {
+  border-color: color-mix(in srgb, var(--erro) 35%, transparent);
+  background: transparent;
+  color: var(--erro);
+}
+
+.botao--perigo:hover {
+  border-color: var(--erro);
+  background: color-mix(in srgb, var(--erro) 8%, transparent);
+}
+
+.botao--perigo-cheio {
+  border-color: var(--erro);
+  background: var(--erro);
+}
+
+.botao--perigo-cheio:hover {
+  border-color: #84201a;
+  background: #84201a;
+}
+
+/* ===== Tela Documentos ===== */
+.secao {
+  margin-top: 2.5rem;
+}
+
+.secao__titulo {
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.secao__texto {
+  margin-top: 0.35rem;
+  color: var(--apagado);
+}
+
+/* A lista de documentos imita o índice do livro: título, pontilhado e o número de páginas. */
+.indice {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1.5px solid var(--grafite);
+}
+
+.indice__item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.indice__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.indice__linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.indice__titulo {
+  font-family: var(--fonte-documento);
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow-wrap: break-word; /* quebra palavra só se ela sozinha não couber na linha */
+}
+
+.indice__linha::after {
+  content: "";
+  order: 1;
+  flex: 1;
+  min-width: 1.5rem;
+  border-bottom: 2px dotted var(--borda);
+  transform: translateY(-0.3em);
+}
+
+.indice__paginas {
+  order: 2;
+  flex-shrink: 0;
+  font-family: var(--fonte-documento);
+  font-style: italic;
+  color: var(--apagado);
+}
+
+.indice__detalhes {
+  margin-top: 0.15rem;
+  color: var(--apagado);
+  font-size: 0.95rem;
+}
+
+.vazio {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1.5px dashed var(--borda);
+  border-radius: 10px;
+  color: var(--apagado);
+}
+
+/* ===== Área do síndico e formulários ===== */
+.area-do-sindico {
+  margin-top: 3rem;
+  padding: 1.5rem 1.25rem;
+  border-top: 4px solid var(--capa);
+  border-radius: 0 0 12px 12px;
+  background: var(--papel);
+}
+
+.sessao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.formulario {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 1.25rem;
+}
+
+.formulario__linha {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.campo__rotulo {
+  font-weight: 700;
+}
+
+.campo__dica {
+  color: var(--apagado);
+  font-size: 0.9rem;
+}
+
+.campo input[type="text"],
+.campo input[type="password"],
+.campo input[type="date"] {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1.5px solid var(--borda);
+  border-radius: 8px;
+  background: var(--papel);
+  font-size: 1rem; /* 16px ou mais evita o zoom automático do iPhone ao focar */
+}
+
+.campo input:focus-visible {
+  outline: none;
+  border-color: var(--tinta);
+  box-shadow: 0 0 0 3px var(--tinta-fundo);
+}
+
+/* Escolha do tipo como botões lado a lado (mais fácil que uma lista no celular). */
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcoes legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.opcao {
+  position: relative;
+}
+
+.opcao input {
+  position: absolute;
+  opacity: 0;
+}
+
+.opcao span {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 1.5px solid var(--borda);
+  border-radius: 8px;
+  background: var(--papel);
+  cursor: pointer;
+}
+
+.opcao input:checked + span {
+  border-color: var(--tinta);
+  background: var(--tinta-fundo);
+  color: var(--tinta-escura);
+  font-weight: 700;
+}
+
+.opcao input:focus-visible + span {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* Área para escolher ou arrastar o PDF. */
+.arquivo {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--borda);
+  border-radius: 12px;
+  background: var(--fundo);
+  text-align: center;
+  cursor: pointer;
+}
+
+.arquivo:hover,
+.arquivo--arrastando {
+  border-color: var(--tinta);
+  background: var(--tinta-fundo);
+}
+
+.arquivo:focus-within {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.arquivo__texto {
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.arquivo__nome {
+  color: var(--grafite);
+  overflow-wrap: anywhere;
+}
+
+.status {
+  min-height: 1.5em;
+  font-weight: 700;
+}
+
+.status--erro {
+  color: var(--erro);
+}
+
+.status--sucesso {
+  color: var(--sucesso);
+}
+
+/* ===== Janela de confirmação ===== */
+.dialogo {
+  width: min(92vw, 28rem);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 14px;
+  color: var(--grafite);
+  box-shadow: 0 24px 60px -20px rgb(31 61 49 / 45%);
+}
+
+.dialogo::backdrop {
+  background: rgb(27 36 32 / 45%);
+}
+
+.dialogo__titulo {
+  font-size: 1.25rem;
+}
+
+.dialogo p {
+  margin-top: 0.6rem;
+  color: var(--apagado);
+}
+
+.dialogo__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/* ===== Celulares estreitos ===== */
+@media (max-width: 30rem) {
+  /* Só o símbolo § no cabeçalho, para os links de navegação caberem numa linha.
+     O nome continua disponível para leitores de tela. */
+  .marca__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ===== Telas menores que um tablet ===== */
+@media (max-width: 39.99rem) {
+  /* O botão "Apagar" desce para baixo do documento e o título usa a largura toda. */
+  .indice__item {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .indice__info {
+    flex-basis: 100%;
+  }
+}
+
+/* ===== Telas maiores ===== */
+@media (min-width: 40rem) {
+  .pagina {
+    padding-top: 3rem;
+  }
+
+  .papel {
+    --recuo-da-margem: 4rem;
+    padding-right: 2rem;
+  }
+
+  .folha {
+    --recuo-da-margem: 3.25rem;
+  }
+
+  .folha__numero {
+    left: 0.85rem;
+  }
+
+  .formulario__linha {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .area-do-sindico {
+    padding: 2rem;
+  }
+}
+
+/* Quem pediu menos movimento no sistema não vê animações. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
