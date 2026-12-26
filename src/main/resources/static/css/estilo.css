@@ -686,6 +686,9 @@ textarea {
 .campo input[type="text"],
 .campo input[type="date"] {
   width: 100%;
+  min-width: 0;
+  -webkit-appearance: none; /* no iPhone, o campo de data ignora a largura e vaza da caixa sem isto */
+  appearance: none;
   min-height: 2.75rem;
   padding: 0.55rem 0.8rem;
   border: 1.5px solid var(--borda);
