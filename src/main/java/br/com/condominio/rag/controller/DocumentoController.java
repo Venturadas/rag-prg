@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -24,15 +25,19 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Camada web dos documentos. Só traduz HTTP ↔ Java; as regras ficam no {@link DocumentoService}.
  *
  * <ul>
- *   <li>GET    /api/documentos       lista (público)</li>
- *   <li>POST   /api/documentos       envia um PDF (só síndico) → 201 Created</li>
- *   <li>DELETE /api/documentos/{id}  apaga o documento e os trechos (só síndico) → 204 No Content</li>
+ *   <li>GET    /api/documentos       lista os documentos do visitante</li>
+ *   <li>POST   /api/documentos       envia um PDF → 201 Created</li>
+ *   <li>DELETE /api/documentos/{id}  apaga o documento e os trechos → 204 No Content</li>
  * </ul>
+ *
+ * <p>Não há login. O navegador cria um código aleatório e o manda no cabeçalho X-Visitante; é ele que
+ * diz de quem é cada documento.
  */
 @RestController
 @RequestMapping("/api/documentos")
@@ -45,12 +50,13 @@ public class DocumentoController {
     }
 
     @GetMapping
-    public List<DocumentoResponse> listar() {
-        return documentoService.listar();
+    public List<DocumentoResponse> listar(@RequestHeader("X-Visitante") UUID visitante) {
+        return documentoService.listar(visitante);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<DocumentoResponse> enviar(
+            @RequestHeader("X-Visitante") UUID visitante,
             @RequestParam("arquivo") MultipartFile arquivo,
             @RequestParam("tipo") TipoDocumento tipo,
             @RequestParam(value = "titulo", required = false)
@@ -58,7 +64,7 @@ public class DocumentoController {
             @RequestParam(value = "dataDocumento", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDocumento) throws IOException {
 
-        NovoDocumento novo = new NovoDocumento(titulo, tipo, dataDocumento,
+        NovoDocumento novo = new NovoDocumento(visitante, titulo, tipo, dataDocumento,
                 arquivo.getOriginalFilename(), arquivo.getBytes());
         DocumentoResponse criado = documentoService.cadastrar(novo);
 
@@ -72,7 +78,7 @@ public class DocumentoController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void excluir(@PathVariable Long id) {
-        documentoService.excluir(id);
+    public void excluir(@RequestHeader("X-Visitante") UUID visitante, @PathVariable Long id) {
+        documentoService.excluir(visitante, id);
     }
 }

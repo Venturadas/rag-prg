@@ -23,11 +23,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -46,13 +46,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.ai.model.chat=none",
         "spring.ai.model.embedding=none",
-        "rag.admin.senha=senha-de-teste",
         // O embedding falso dá notas de similaridade mais baixas que um modelo de verdade.
         "rag.busca.similaridade-minima=0.05"
 })
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class FluxoCompletoIT {
+
+    private static final UUID VISITANTE = UUID.randomUUID();
 
     @Container
     @ServiceConnection
@@ -96,7 +97,7 @@ class FluxoCompletoIT {
 
     @Test
     void enviaORegimentoPerguntaERecebeACitacaoDoArtigoCerto() throws Exception {
-        String corpo = mvc.perform(envioDoRegimento().with(httpBasic("sindico", "senha-de-teste")))
+        String corpo = mvc.perform(envioDoRegimento())
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", endsWith("/api/documentos/1")))
                 .andExpect(jsonPath("$.titulo").value("Regimento Interno"))
@@ -107,11 +108,12 @@ class FluxoCompletoIT {
         int trechosInformados = JsonPath.read(corpo, "$.quantidadeTrechos");
         assertThat(contar("condominio.trecho")).isEqualTo(trechosInformados).isEqualTo(4);
 
-        mvc.perform(get("/api/documentos"))
+        mvc.perform(get("/api/documentos").header("X-Visitante", VISITANTE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].tipo").value("REGIMENTO"));
 
         mvc.perform(post("/api/perguntas")
+                        .header("X-Visitante", VISITANTE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pergunta\": \"Pode fazer obra no sábado?\"}"))
                 .andExpect(status().isOk())
@@ -139,11 +141,22 @@ class FluxoCompletoIT {
     }
 
     @Test
-    void semSenhaDoSindicoNinguemEnviaDocumento() throws Exception {
-        mvc.perform(envioDoRegimento()).andExpect(status().isUnauthorized());
-        mvc.perform(envioDoRegimento().with(httpBasic("sindico", "chute"))).andExpect(status().isUnauthorized());
+    void umVisitanteNaoVeNemConsultaNemApagaODocumentoDeOutro() throws Exception {
+        mvc.perform(envioDoRegimento()).andExpect(status().isCreated());
+        UUID outro = UUID.randomUUID();
 
-        assertThat(contar("condominio.documento")).isZero();
+        mvc.perform(get("/api/documentos").header("X-Visitante", outro))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        mvc.perform(post("/api/perguntas").header("X-Visitante", outro)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pergunta\": \"Pode fazer obra no sábado?\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.encontrou").value(false));
+        mvc.perform(delete("/api/documentos/1").header("X-Visitante", outro))
+                .andExpect(status().isNotFound());
+
+        assertThat(contar("condominio.documento")).isEqualTo(1);
     }
 
     @Test
@@ -151,7 +164,7 @@ class FluxoCompletoIT {
         mvc.perform(multipart("/api/documentos")
                         .file(new MockMultipartFile("arquivo", "ata.pdf", "application/pdf", PdfDeTeste.regimentoDeExemplo()))
                         .param("tipo", "ATA")
-                        .with(httpBasic("sindico", "senha-de-teste")))
+                        .header("X-Visitante", VISITANTE))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("data da assembleia")));
     }
@@ -161,22 +174,22 @@ class FluxoCompletoIT {
         mvc.perform(multipart("/api/documentos")
                         .file(new MockMultipartFile("arquivo", "foto.pdf", "application/pdf", "não sou um PDF".getBytes()))
                         .param("tipo", "REGIMENTO")
-                        .with(httpBasic("sindico", "senha-de-teste")))
+                        .header("X-Visitante", VISITANTE))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value(containsString("não é um PDF")));
     }
 
     @Test
     void excluirApagaODocumentoETodosOsTrechos() throws Exception {
-        mvc.perform(envioDoRegimento().with(httpBasic("sindico", "senha-de-teste"))).andExpect(status().isCreated());
+        mvc.perform(envioDoRegimento()).andExpect(status().isCreated());
 
-        mvc.perform(delete("/api/documentos/1").with(httpBasic("sindico", "senha-de-teste")))
+        mvc.perform(delete("/api/documentos/1").header("X-Visitante", VISITANTE))
                 .andExpect(status().isNoContent());
 
         assertThat(contar("condominio.documento")).isZero();
         assertThat(contar("condominio.trecho")).isZero();
 
-        mvc.perform(delete("/api/documentos/1").with(httpBasic("sindico", "senha-de-teste")))
+        mvc.perform(delete("/api/documentos/1").header("X-Visitante", VISITANTE))
                 .andExpect(status().isNotFound());
     }
 
@@ -184,7 +197,7 @@ class FluxoCompletoIT {
     void seOEmbeddingFalharNadaFicaGravadoPelaMetade() throws Exception {
         embedding.falharQuandoTextoContiver("piscina");
 
-        mvc.perform(envioDoRegimento().with(httpBasic("sindico", "senha-de-teste")))
+        mvc.perform(envioDoRegimento())
                 .andExpect(status().isServiceUnavailable());
 
         // A transação desfez também a linha do documento, que já tinha sido inserida.
@@ -195,6 +208,7 @@ class FluxoCompletoIT {
     @Test
     void semDocumentosRespondeQueNaoEncontrouSemChamarAIa() throws Exception {
         mvc.perform(post("/api/perguntas")
+                        .header("X-Visitante", VISITANTE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pergunta\": \"Pode ter cachorro?\"}"))
                 .andExpect(status().isOk())
@@ -208,7 +222,8 @@ class FluxoCompletoIT {
                 .file(new MockMultipartFile("arquivo", "Regimento_Interno.pdf", "application/pdf",
                         PdfDeTeste.regimentoDeExemplo()))
                 .param("tipo", "REGIMENTO")
-                .param("dataDocumento", "2019-05-10");
+                .param("dataDocumento", "2019-05-10")
+                .header("X-Visitante", VISITANTE);
     }
 
     private int contar(String tabela) {

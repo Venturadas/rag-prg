@@ -12,11 +12,30 @@ const campo = document.querySelector('#campo-pergunta');
 const botaoPerguntar = formulario.querySelector('button[type="submit"]');
 const conversa = document.querySelector('#conversa');
 const boasVindas = document.querySelector('#boas-vindas');
+const sugestoes = document.querySelector('#sugestoes');
+const semDocumentos = document.querySelector('#sem-documentos');
+const comDocumentos = document.querySelector('#com-documentos');
 const modeloTroca = document.querySelector('#modelo-troca');
 const modeloFolha = document.querySelector('#modelo-folha');
 
 /** Usado para criar ids únicos das folhas (cada resposta tem o seu "[1]"). */
 let numeroDaTroca = 0;
+
+/** Sem documento não há o que responder: a tela convida a enviar um antes de sugerir perguntas. */
+async function mostrarDocumentosDisponiveis() {
+  let documentos;
+  try {
+    documentos = await chamarApi('/api/documentos');
+  } catch {
+    return; // A tela continua útil sem este aviso; se o servidor falhar, a pergunta mostra o erro.
+  }
+  const temDocumentos = documentos.length > 0;
+  semDocumentos.hidden = temDocumentos;
+  comDocumentos.hidden = !temDocumentos;
+  sugestoes.hidden = !temDocumentos;
+  document.querySelector('#nomes-dos-documentos').textContent =
+    documentos.map((documento) => documento.titulo).join(', ');
+}
 
 formulario.addEventListener('submit', (evento) => {
   evento.preventDefault();
@@ -93,8 +112,8 @@ function mostrarResposta(area, resposta, troca) {
     texto.textContent = resposta.resposta;
     const dica = document.createElement('p');
     dica.className = 'resposta__dica';
-    dica.textContent = 'Tente perguntar com outras palavras. Se o assunto não estiver nos documentos enviados, '
-      + 'fale com a administração.';
+    dica.textContent = 'Tente perguntar com outras palavras. Se o assunto não estiver nos documentos, '
+      + 'envie outro PDF na página Documentos.';
     area.append(dica);
     return;
   }
@@ -224,3 +243,5 @@ function ajustarAlturaDoCampo() {
   campo.style.height = 'auto';
   campo.style.height = `${campo.scrollHeight}px`;
 }
+
+mostrarDocumentosDisponiveis();

@@ -4,6 +4,8 @@ import br.com.condominio.rag.model.Documento;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Camada de acesso ao banco da tabela "documento".
@@ -12,6 +14,9 @@ import java.util.List;
  */
 public interface DocumentoRepository extends JpaRepository<Documento, Long> {
 
-    /** Lista os documentos do mais recente para o mais antigo (ordem usada na tela). */
-    List<Documento> findAllByOrderByEnviadoEmDesc();
+    /** Lista os documentos do visitante, do mais recente para o mais antigo (ordem usada na tela). */
+    List<Documento> findByVisitanteOrderByEnviadoEmDesc(UUID visitante);
+
+    /** Só encontra o documento se ele for do visitante. */
+    Optional<Documento> findByIdAndVisitante(Long id, UUID visitante);
 }

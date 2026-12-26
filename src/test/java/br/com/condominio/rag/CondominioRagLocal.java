@@ -19,7 +19,7 @@ import org.testcontainers.utility.DockerImageName;
  * </ul>
  *
  * <p>Como rodar (precisa do Docker aberto): {@code ./mvnw spring-boot:test-run}
- * e abra http://localhost:8080. Usuário do síndico: {@code sindico}, senha: {@code demonstracao}.
+ * e abra http://localhost:8080.
  */
 public class CondominioRagLocal {
 
@@ -34,7 +34,6 @@ public class CondominioRagLocal {
         String[] padrao = {
                 "--spring.ai.model.chat=none",
                 "--spring.ai.model.embedding=none",
-                "--rag.admin.senha=demonstracao",
                 "--rag.busca.similaridade-minima=0.05"
         };
         String[] todos = new String[padrao.length + args.length];

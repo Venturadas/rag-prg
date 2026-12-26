@@ -30,13 +30,20 @@
     <!-- Boas-vindas: some depois da primeira pergunta. -->
     <section id="boas-vindas">
       <div class="papel folha-de-rosto">
-        <h1 class="titulo">Pergunte sobre as regras do prédio.</h1>
+        <h1 class="titulo">Pergunte aos documentos do seu condomínio.</h1>
         <p class="introducao">
-          A resposta vem da convenção, do regimento interno e das atas de assembleia,
+          Envie a convenção, o regimento interno ou uma ata em PDF e pergunte. A resposta vem
           sempre com o trecho do documento para você conferir.
         </p>
+        <!-- Qual das duas partes aparece depende de já existir documento (veja perguntar.js). -->
+        <p id="sem-documentos" class="convite" hidden>
+          <a class="botao" href="documentos.html">Enviar um documento</a>
+        </p>
+        <p id="com-documentos" class="convite" hidden>
+          Consultando: <strong id="nomes-dos-documentos"></strong>. <a href="documentos.html">Enviar outro</a>
+        </p>
       </div>
-      <ul class="sugestoes" aria-label="Perguntas de exemplo">
+      <ul id="sugestoes" class="sugestoes" hidden aria-label="Perguntas de exemplo">
         <li><button type="button" class="sugestao" data-sugestao>Pode fazer obra no sábado?</button></li>
         <li><button type="button" class="sugestao" data-sugestao>Posso ter cachorro no apartamento?</button></li>
         <li><button type="button" class="sugestao" data-sugestao>Até que horas a piscina funciona?</button></li>

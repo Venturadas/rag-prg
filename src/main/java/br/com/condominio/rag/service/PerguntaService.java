@@ -15,6 +15,7 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -33,7 +35,7 @@ import java.util.stream.Collectors;
  * Responde perguntas sobre as regras do condomínio (o "RAG": Retrieval-Augmented Generation).
  *
  * <ol>
- *   <li><b>Busca</b>: encontra no pgvector os trechos mais parecidos com a pergunta (por significado,
+ *   <li><b>Busca</b>: encontra no pgvector os trechos do visitante mais parecidos com a pergunta (por significado,
  *       não por palavra exata: "reforma" encontra "obras").</li>
  *   <li><b>Geração</b>: envia só esses trechos, numerados, para a IA, que responde citando os números: [1], [2].</li>
  *   <li><b>Citações</b>: o texto de cada citação sai do banco, não da IA. Assim o morador vê exatamente
@@ -55,20 +57,20 @@ public class PerguntaService {
     private final VectorStore vectorStore;
     private final ChatClient chatClient;
     private final RagProperties propriedades;
-    private final LimiteDePerguntas limite;
+    private final LimiteDeUso limite;
 
     public PerguntaService(VectorStore vectorStore, ChatClient chatClient, RagProperties propriedades,
-                           LimiteDePerguntas limite) {
+                           LimiteDeUso limite) {
         this.vectorStore = vectorStore;
         this.chatClient = chatClient;
         this.propriedades = propriedades;
         this.limite = limite;
     }
 
-    public RespostaResponse responder(String pergunta) {
+    public RespostaResponse responder(UUID visitante, String pergunta) {
         limite.registrarPergunta();
 
-        List<Document> trechos = buscarTrechosParecidos(pergunta);
+        List<Document> trechos = buscarTrechosParecidos(visitante, pergunta);
         if (trechos.isEmpty()) {
             // Nada parecido nos documentos: nem chama a IA (economiza e evita resposta inventada).
             return new RespostaResponse(SEM_RESPOSTA, false, List.of());
@@ -89,11 +91,14 @@ public class PerguntaService {
         return new RespostaResponse(padronizarMarcadores(textoDaIa, trechos.size()), true, citacoes);
     }
 
-    private List<Document> buscarTrechosParecidos(String pergunta) {
+    private List<Document> buscarTrechosParecidos(UUID visitante, String pergunta) {
         SearchRequest busca = SearchRequest.builder()
                 .query(pergunta)
                 .topK(propriedades.busca().quantidadeTrechos())
                 .similarityThreshold(propriedades.busca().similaridadeMinima())
+                // Só procura nos documentos de quem perguntou.
+                .filterExpression(new FilterExpressionBuilder()
+                        .eq(MetadadosTrecho.VISITANTE, visitante.toString()).build())
                 .build();
         try {
             // Gera o embedding da pergunta (API externa) e compara com os trechos no banco.

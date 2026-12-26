@@ -50,8 +50,8 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LimiteExcedidoException.class)
     ResponseEntity<ProblemDetail> tratarLimiteExcedido(LimiteExcedidoException erro) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, "60")
-                .body(problema(HttpStatus.TOO_MANY_REQUESTS, "Muitas perguntas", erro.getMessage()));
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(erro.getEspera().toSeconds() + 1))
+                .body(problema(HttpStatus.TOO_MANY_REQUESTS, "Limite atingido", erro.getMessage()));
     }
 
     @ExceptionHandler(ServicoDeIaIndisponivelException.class)

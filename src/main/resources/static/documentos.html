@@ -27,83 +27,60 @@
   </header>
 
   <main class="pagina">
-    <h1 class="titulo">Documentos do condomínio</h1>
-    <p class="introducao">As respostas do assistente saem destes documentos, e de nenhum outro lugar.</p>
+    <h1 class="titulo">Envie um documento</h1>
+    <p class="introducao">
+      Pode ser a convenção, o regimento interno ou uma ata em PDF. Depois é só perguntar:
+      as respostas saem dos seus documentos, e de nenhum outro lugar.
+    </p>
 
-    <section aria-labelledby="titulo-lista">
-      <h2 id="titulo-lista" class="visualmente-oculto">Lista de documentos</h2>
-      <p id="status-lista" class="status" aria-live="polite"></p>
-      <ul id="lista-documentos" class="indice" hidden></ul>
-      <p id="lista-vazia" class="vazio" hidden>
-        Nenhum documento enviado ainda. O síndico pode enviar a convenção, o regimento e as atas logo abaixo.
+    <section class="painel" aria-label="Enviar documento">
+      <form id="form-envio" class="formulario" novalidate>
+        <label class="arquivo" id="area-arquivo">
+          <input type="file" name="arquivo" id="campo-arquivo" class="visualmente-oculto"
+                 accept="application/pdf,.pdf" required>
+          <span class="arquivo__texto">Escolha o PDF ou arraste para cá</span>
+          <span class="arquivo__nome" id="nome-arquivo">PDF com texto selecionável, até 20 MB</span>
+        </label>
+
+        <fieldset class="opcoes">
+          <legend>Tipo de documento</legend>
+          <label class="opcao"><input type="radio" name="tipo" value="CONVENCAO" required><span>Convenção</span></label>
+          <label class="opcao"><input type="radio" name="tipo" value="REGIMENTO" checked><span>Regimento interno</span></label>
+          <label class="opcao"><input type="radio" name="tipo" value="ATA"><span>Ata de assembleia</span></label>
+        </fieldset>
+
+        <div class="formulario__linha">
+          <label class="campo">
+            <span class="campo__rotulo">Título</span>
+            <input type="text" name="titulo" maxlength="200" placeholder="Ex.: Regimento interno de 2019">
+            <span class="campo__dica">Opcional. Sem título, usamos o nome do arquivo.</span>
+          </label>
+          <label class="campo">
+            <span class="campo__rotulo">Data do documento</span>
+            <input type="date" name="dataDocumento" id="campo-data">
+            <span class="campo__dica" id="dica-data">Data da aprovação. Opcional.</span>
+          </label>
+        </div>
+
+        <div>
+          <button type="submit" class="botao" id="botao-enviar">Enviar documento</button>
+        </div>
+        <p id="status-envio" class="status" aria-live="polite"></p>
+        <div>
+          <a id="link-perguntar" class="botao" href="/" hidden>Perguntar sobre o documento</a>
+        </div>
+      </form>
+      <p class="painel__aviso">
+        Não precisa de cadastro. Seus documentos aparecem só neste navegador. O texto é processado por
+        serviços de IA, então não envie material sigiloso.
       </p>
     </section>
 
-    <section class="area-do-sindico" aria-labelledby="titulo-sindico">
-      <h2 id="titulo-sindico" class="secao__titulo">Área do síndico</h2>
-
-      <!-- Entrada: só quem tem a senha envia ou apaga documentos. -->
-      <div id="bloco-entrar">
-        <p class="secao__texto">Entre para enviar ou apagar documentos.</p>
-        <form id="form-entrar" class="formulario">
-          <div class="formulario__linha">
-            <label class="campo">
-              <span class="campo__rotulo">Usuário</span>
-              <input type="text" name="usuario" autocomplete="username" required>
-            </label>
-            <label class="campo">
-              <span class="campo__rotulo">Senha</span>
-              <input type="password" name="senha" autocomplete="current-password" required>
-            </label>
-          </div>
-          <div>
-            <button type="submit" class="botao">Entrar</button>
-          </div>
-          <p id="status-entrar" class="status status--erro" aria-live="polite"></p>
-        </form>
-      </div>
-
-      <!-- Envio de documento: aparece depois de entrar. -->
-      <div id="bloco-envio" hidden>
-        <div class="sessao">
-          <p class="secao__texto">Você entrou como <strong id="nome-sindico"></strong>.</p>
-          <button type="button" id="botao-sair" class="botao botao--secundario">Sair</button>
-        </div>
-
-        <form id="form-envio" class="formulario" novalidate>
-          <label class="arquivo" id="area-arquivo">
-            <input type="file" name="arquivo" id="campo-arquivo" class="visualmente-oculto"
-                   accept="application/pdf,.pdf" required>
-            <span class="arquivo__texto">Escolha o PDF ou arraste para cá</span>
-            <span class="arquivo__nome" id="nome-arquivo">PDF com texto selecionável, até 20 MB</span>
-          </label>
-
-          <fieldset class="opcoes">
-            <legend>Tipo de documento</legend>
-            <label class="opcao"><input type="radio" name="tipo" value="CONVENCAO" required><span>Convenção</span></label>
-            <label class="opcao"><input type="radio" name="tipo" value="REGIMENTO" checked><span>Regimento interno</span></label>
-            <label class="opcao"><input type="radio" name="tipo" value="ATA"><span>Ata de assembleia</span></label>
-          </fieldset>
-
-          <div class="formulario__linha">
-            <label class="campo">
-              <span class="campo__rotulo">Título</span>
-              <input type="text" name="titulo" maxlength="200" placeholder="Ex.: Regimento interno de 2019">
-              <span class="campo__dica">Opcional. Sem título, usamos o nome do arquivo.</span>
-            </label>
-            <label class="campo">
-              <span class="campo__rotulo">Data do documento</span>
-              <input type="date" name="dataDocumento" id="campo-data">
-              <span class="campo__dica" id="dica-data">Data da aprovação. Opcional.</span>
-            </label>
-          </div>
-
-          <div>
-            <button type="submit" class="botao" id="botao-enviar">Enviar documento</button>
-          </div>
-          <p id="status-envio" class="status" aria-live="polite"></p>
-        </form>
-      </div>
+    <section class="secao" aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista" class="secao__titulo">Seus documentos</h2>
+      <p id="status-lista" class="status" aria-live="polite"></p>
+      <ul id="lista-documentos" class="indice" hidden></ul>
+      <p id="lista-vazia" class="vazio" hidden>Nenhum documento enviado ainda.</p>
     </section>
   </main>
 
@@ -127,7 +104,7 @@
         </div>
         <p class="indice__detalhes"></p>
       </div>
-      <button type="button" class="botao botao--perigo" hidden>Apagar</button>
+      <button type="button" class="botao botao--perigo">Apagar</button>
     </li>
   </template>
 </body>

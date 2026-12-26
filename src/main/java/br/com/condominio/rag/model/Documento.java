@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Entidade JPA: cada PDF enviado vira uma linha da tabela "documento".
@@ -26,6 +27,10 @@ public class Documento {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** Código do navegador que enviou o documento. Só ele pode ver, consultar e apagar. */
+    @Column(nullable = false)
+    private UUID visitante;
 
     @Column(nullable = false, length = 200)
     private String titulo;
@@ -56,8 +61,9 @@ public class Documento {
     protected Documento() {
     }
 
-    public Documento(String titulo, TipoDocumento tipo, LocalDate dataDocumento,
+    public Documento(UUID visitante, String titulo, TipoDocumento tipo, LocalDate dataDocumento,
                      String nomeArquivo, int paginas, int quantidadeTrechos) {
+        this.visitante = visitante;
         this.titulo = titulo;
         this.tipo = tipo;
         this.dataDocumento = dataDocumento;
@@ -69,6 +75,10 @@ public class Documento {
 
     public Long getId() {
         return id;
+    }
+
+    public UUID getVisitante() {
+        return visitante;
     }
 
     public String getTitulo() {

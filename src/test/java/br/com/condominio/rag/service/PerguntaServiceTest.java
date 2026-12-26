@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,6 +31,8 @@ import static org.mockito.Mockito.when;
  * e o modelo de chat é o {@link ChatFalso}.
  */
 class PerguntaServiceTest {
+
+    private static final UUID VISITANTE = UUID.randomUUID();
 
     private static final Document ART_34 = trecho(1L, "Regimento Interno", "REGIMENTO", "2019-05-10",
             "Art. 34", 7, 7, "Art. 34. As obras podem ser feitas aos sábados, das 8h às 12h.");
@@ -46,9 +49,8 @@ class PerguntaServiceTest {
     void preparar() {
         RagProperties propriedades = new RagProperties(
                 new RagProperties.Busca(6, 0.3),
-                new RagProperties.Limite(100),
-                new RagProperties.Admin("sindico", "senha-de-teste"));
-        LimiteDePerguntas limite = new LimiteDePerguntas(100, Clock.systemUTC());
+                new RagProperties.Limite(100, 100));
+        LimiteDeUso limite = new LimiteDeUso(propriedades.limite(), Clock.systemUTC());
         service = new PerguntaService(vectorStore, ChatClient.builder(chat).build(), propriedades, limite);
     }
 
@@ -56,7 +58,7 @@ class PerguntaServiceTest {
     void semTrechoParecidoRespondeNaoEncontreiSemChamarAIa() {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
 
-        RespostaResponse resposta = service.responder("Qual a cor do portão?");
+        RespostaResponse resposta = service.responder(VISITANTE, "Qual a cor do portão?");
 
         assertThat(resposta.encontrou()).isFalse();
         assertThat(resposta.resposta()).isEqualTo(PerguntaService.SEM_RESPOSTA);
@@ -68,7 +70,7 @@ class PerguntaServiceTest {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(ART_34, ART_35, ATA));
         chat.responderCom("Sim, até as 14h [3]. Antes da assembleia era até as 12h [1, 3]. Fonte inventada [9].");
 
-        RespostaResponse resposta = service.responder("Pode fazer obra no sábado?");
+        RespostaResponse resposta = service.responder(VISITANTE, "Pode fazer obra no sábado?");
 
         assertThat(resposta.encontrou()).isTrue();
         // Marcadores padronizados para um formato só, e o número inventado some.
@@ -94,7 +96,7 @@ class PerguntaServiceTest {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(ART_34));
         chat.responderCom("Pode sim, sem problema nenhum.");
 
-        RespostaResponse resposta = service.responder("Pode fazer obra no sábado?");
+        RespostaResponse resposta = service.responder(VISITANTE, "Pode fazer obra no sábado?");
 
         assertThat(resposta.encontrou()).isFalse();
         assertThat(resposta.resposta()).isEqualTo(PerguntaService.SEM_RESPOSTA);
@@ -105,7 +107,7 @@ class PerguntaServiceTest {
     void mensagemParaAIaTrazTrechosNumeradosComOrigemEAPergunta() {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(ART_34, ART_35));
 
-        service.responder("Pode fazer obra no sábado?");
+        service.responder(VISITANTE, "Pode fazer obra no sábado?");
 
         assertThat(chat.textoDoUltimoPrompt())
                 .contains("<trecho numero=\"1\" origem=\"Regimento Interno (Regimento Interno, 10/05/2019) · Art. 34 · pág. 7\">")
@@ -119,7 +121,7 @@ class PerguntaServiceTest {
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(ART_34));
         chat.falharCom(new IllegalStateException("401 invalid x-api-key"));
 
-        assertThatThrownBy(() -> service.responder("Pode fazer obra no sábado?"))
+        assertThatThrownBy(() -> service.responder(VISITANTE, "Pode fazer obra no sábado?"))
                 .isInstanceOf(ServicoDeIaIndisponivelException.class)
                 .hasMessageContaining("não respondeu");
     }

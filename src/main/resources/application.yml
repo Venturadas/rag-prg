@@ -3,7 +3,6 @@
 #   SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD  → banco (Supabase)
 #   ANTHROPIC_API_KEY e ANTHROPIC_MODEL             → Claude (respostas)
 #   OPENAI_API_KEY                                  → embeddings
-#   RAG_ADMIN_SENHA                                 → senha do síndico
 
 spring:
   application:
@@ -66,7 +65,8 @@ spring:
         table-name: trecho
         dimensions: 1536
         distance-type: cosine_distance
-        index-type: hnsw
+        # Busca exata, sem índice aproximado (o motivo está na migração V2).
+        index-type: none
 
 rag:
   busca:
@@ -75,10 +75,9 @@ rag:
     # Similaridade de cosseno mínima (0 a 1). Abaixo disso o trecho é considerado sem relação.
     similaridade-minima: 0.3
   limite:
+    # Tetos globais: o site é aberto e cada uso custa dinheiro na API da IA.
     perguntas-por-minuto: 20
-  admin:
-    usuario: sindico
-    # senha: obrigatória, vem de RAG_ADMIN_SENHA (mínimo 8 caracteres)
+    envios-por-hora: 30
 
 server:
   # O Render informa a porta pela variável PORT; localmente usamos 8080.

@@ -10,6 +10,7 @@ package br.com.condominio.rag.model;
 public final class MetadadosTrecho {
 
     public static final String DOCUMENTO_ID = "documentoId";
+    public static final String VISITANTE = "visitante";
     public static final String TITULO = "titulo";
     public static final String TIPO = "tipo";
     public static final String DATA_DOCUMENTO = "dataDocumento";

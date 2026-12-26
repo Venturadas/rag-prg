@@ -10,6 +10,29 @@ export class ErroDaApi extends Error {
   }
 }
 
+const CHAVE_DO_VISITANTE = 'visitante';
+
+/**
+ * Código aleatório deste navegador, criado na primeira visita. Substitui o login: o back-end usa
+ * este código para devolver só os documentos que saíram daqui.
+ */
+const visitante = lerOuCriarVisitante();
+
+function lerOuCriarVisitante() {
+  try {
+    const salvo = localStorage.getItem(CHAVE_DO_VISITANTE);
+    if (salvo) {
+      return salvo;
+    }
+    const novo = crypto.randomUUID();
+    localStorage.setItem(CHAVE_DO_VISITANTE, novo);
+    return novo;
+  } catch {
+    // Navegador que bloqueia o armazenamento: o código vale só até sair da página.
+    return crypto.randomUUID();
+  }
+}
+
 /**
  * Faz a requisição e devolve o JSON da resposta (ou null quando não há corpo).
  * Em caso de erro, usa a mensagem "detail" que o back-end manda no formato Problem Details,
@@ -18,7 +41,10 @@ export class ErroDaApi extends Error {
 export async function chamarApi(caminho, opcoes = {}) {
   let resposta;
   try {
-    resposta = await fetch(caminho, opcoes);
+    resposta = await fetch(caminho, {
+      ...opcoes,
+      headers: { ...opcoes.headers, 'X-Visitante': visitante },
+    });
   } catch {
     throw new ErroDaApi('Sem conexão com o servidor. Confira a internet e tente de novo.', 0);
   }
@@ -43,7 +69,6 @@ async function lerJson(resposta) {
 }
 
 function mensagemPadrao(status) {
-  if (status === 401) return 'Usuário ou senha incorretos.';
   if (status === 413) return 'O arquivo é grande demais.';
   if (status >= 500) return 'O servidor teve um problema. Tente novamente em instantes.';
   return 'Não foi possível concluir. Tente novamente.';

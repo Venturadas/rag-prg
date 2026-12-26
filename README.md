@@ -1,8 +1,8 @@
 # Assistente de documentos do condomínio (RAG)
 
-O síndico envia a convenção, o regimento interno e as atas de assembleia em PDF. O morador
-pergunta em linguagem natural, como "pode fazer obra no sábado?", e recebe a resposta com a
-**fonte exata**: artigo, página e o trecho original do documento.
+A pessoa envia a convenção, o regimento interno ou uma ata de assembleia em PDF, pergunta em
+linguagem natural, como "pode fazer obra no sábado?", e recebe a resposta com a **fonte exata**:
+artigo, página e o trecho original do documento. Não precisa de cadastro.
 
 ![Tela de pergunta com a resposta e o trecho citado](docs/telas/pergunta-desktop.png)
 
@@ -14,14 +14,14 @@ Stack: **Java 21, Spring Boot 4, Spring AI 2, PostgreSQL + pgvector (Supabase), 
 ## Como funciona
 
 ```
-ENVIO (síndico)
+ENVIO
  PDF ──► LeitorPdf ──► DivisorJuridico ──► embeddings ──► pgvector (Supabase)
          texto por       um trecho por        vetores de
          página          artigo / item        1536 números
 
-PERGUNTA (morador)
+PERGUNTA
  pergunta ──► embedding ──► 6 trechos mais parecidos ──► Claude ──► resposta com [1] [2]
-                             (busca por similaridade)                 │
+                             (só nos seus documentos)                 │
                                                                       ▼
                                    citações = texto ORIGINAL dos trechos, lido do banco
 ```
@@ -40,14 +40,15 @@ PERGUNTA (morador)
 | Decisão | Por quê |
 |---|---|
 | **Trechos por artigo, não por tamanho fixo** | Um corte cego parte o artigo ao meio, e a citação perde o sentido. O divisor reconhece `Art. 34`, `§ 1º`, `Parágrafo único`, capítulos e itens de pauta de atas, e ignora referências como "nos termos do Art. 1.336 do Código Civil". |
-| **A citação vem do banco, não da IA** | A IA só indica *qual* trecho usou ([1], [2]). O texto mostrado ao morador é o do documento, letra por letra, então não há como a citação ser inventada. |
+| **A citação vem do banco, não da IA** | A IA só indica *qual* trecho usou ([1], [2]). O texto mostrado na tela é o do documento, letra por letra, então não há como a citação ser inventada. |
 | **Resposta sem fonte não é mostrada** | Se a IA não citar nenhum trecho válido, o sistema responde "não encontrei". Números de trecho inventados são descartados. |
 | **Hierarquia e datas no prompt** | A convenção vale mais que o regimento, e uma ata recente pode mudar uma regra antiga. Cada trecho vai para a IA com tipo e data, e o prompt explica como resolver conflitos. |
 | **Schema próprio (`condominio`) no Supabase** | O Supabase expõe o schema `public` numa API REST automática. Num schema próprio, as tabelas ficam fora dela. |
 | **Banco versionado com Flyway** | A estrutura do banco está em `db/migration`, revisável e reproduzível; o Hibernate só valida (`ddl-auto: validate`). |
 | **Documento e trechos na mesma transação** | Se a geração dos embeddings falhar no meio, nada fica gravado pela metade (há um teste para isso). |
-| **Spring Security com HTTP Basic, sem sessão** | Só o síndico envia e apaga documentos. Para um único administrador é a solução mais simples que resolve. Há também Content-Security-Policy contra XSS. |
-| **Limite de perguntas por minuto** | Cada pergunta custa dinheiro e o link é público. O limite impede que um script gaste o orçamento. |
+| **Sem login, com um código por navegador** | Qualquer pessoa testa sem cadastro. O navegador cria um UUID aleatório e o manda no cabeçalho `X-Visitante`; o back-end só lista, consulta e apaga os documentos daquele código. Assim ninguém vê nem apaga o PDF de outra pessoa. |
+| **Busca exata, sem índice HNSW** | O índice aproximado filtra o visitante só depois de escolher os vizinhos mais próximos e poderia deixar de fora os trechos de quem perguntou. No volume deste projeto, comparar tudo é rápido e sempre certo. |
+| **Limite de perguntas e de envios** | Cada uso custa dinheiro e o site é aberto. O limite impede que um script gaste o orçamento. |
 | **Testes com pgvector de verdade** | O teste de integração sobe PostgreSQL + pgvector no Docker (Testcontainers), configurado igual ao Supabase, e só troca os modelos de IA por versões falsas. |
 
 ## Estrutura do código
@@ -59,7 +60,7 @@ src/main/java/br/com/condominio/rag/
 ├── repository/   acesso ao banco com Spring Data JPA
 ├── model/        entidade Documento e objetos do domínio (PaginaPdf, Trecho)
 ├── dto/          formatos de entrada e saída da API (records)
-├── config/       segurança, cliente de IA e configurações "rag.*"
+├── config/       cabeçalhos de segurança, cliente de IA e configurações "rag.*"
 └── exception/    exceções e o tratador único de erros (Problem Details, RFC 9457)
 
 src/main/resources/
@@ -80,8 +81,7 @@ uma IA "de mentira", que só repete a primeira frase do trecho encontrado.
 ./mvnw spring-boot:test-run
 ```
 
-Abra http://localhost:8080, entre em **Documentos** com usuário `sindico` e senha
-`demonstracao`, e envie os PDFs de exemplo da pasta [`exemplos/`](exemplos) (conteúdo fictício).
+Abra http://localhost:8080, entre em **Documentos** e envie os PDFs de exemplo da pasta [`exemplos/`](exemplos) (conteúdo fictício).
 
 ### 2. Com Supabase e IA de verdade
 
@@ -95,7 +95,6 @@ Defina as variáveis de ambiente (modelo em [`.env.example`](.env.example)):
 | `ANTHROPIC_API_KEY` | Chave da API da Anthropic (console.anthropic.com) |
 | `ANTHROPIC_MODEL` | Id do modelo Claude que vai responder ([lista de modelos](https://docs.anthropic.com/en/docs/about-claude/models)) |
 | `OPENAI_API_KEY` | Chave da OpenAI, usada para os embeddings |
-| `RAG_ADMIN_SENHA` | Senha do síndico (mínimo 8 caracteres; o usuário é `sindico`) |
 
 Depois rode:
 
@@ -136,13 +135,14 @@ para acordar, então abra o link um pouco antes de uma apresentação.
 
 ## API
 
-| Método | Caminho | Acesso | O que faz |
-|---|---|---|---|
-| `POST` | `/api/perguntas` | público | `{"pergunta": "..."}` → resposta, `encontrou` e citações |
-| `GET` | `/api/documentos` | público | lista os documentos |
-| `POST` | `/api/documentos` | síndico | envia um PDF (multipart: `arquivo`, `tipo`, `titulo`, `dataDocumento`) → 201 |
-| `DELETE` | `/api/documentos/{id}` | síndico | apaga o documento e os trechos → 204 |
-| `GET` | `/api/admin/acesso` | síndico | confere usuário e senha → 204 |
+| Método | Caminho | O que faz |
+|---|---|---|
+| `POST` | `/api/perguntas` | `{"pergunta": "..."}` → resposta, `encontrou` e citações |
+| `GET` | `/api/documentos` | lista os documentos do visitante |
+| `POST` | `/api/documentos` | envia um PDF (multipart: `arquivo`, `tipo`, `titulo`, `dataDocumento`) → 201 |
+| `DELETE` | `/api/documentos/{id}` | apaga o documento e os trechos → 204 |
+
+Todas as rotas pedem o cabeçalho `X-Visitante` com um UUID.
 
 Os erros seguem o formato Problem Details:
 `{"status": 422, "title": "Arquivo inválido", "detail": "O PDF está protegido por senha..."}`.
@@ -150,13 +150,11 @@ Os erros seguem o formato Problem Details:
 ## Limitações conhecidas e próximos passos
 
 - **PDF escaneado** (imagem sem texto) é recusado: falta OCR.
-- **Um condomínio só.** Para uma administradora, o próximo passo é um `condominio_id` nos
-  documentos e nos metadados dos trechos, filtrando a busca por ele.
+- **Os documentos ficam ligados ao navegador.** Limpar os dados do site ou trocar de aparelho
+  faz perder o acesso a eles. Compartilhar com o prédio todo exigiria contas de usuário.
 - **Busca só por significado.** Uma busca híbrida (similaridade + busca textual do PostgreSQL)
   ajudaria em perguntas com números exatos, como "Art. 34".
-- **O limite de perguntas é global.** Um abusador também bloqueia os outros por até um minuto;
-  separar por usuário exigiria login.
-- **Painel do síndico** com as perguntas mais feitas e as que ficaram sem resposta.
+- **Os limites são globais.** Um abusador também bloqueia os outros por um tempo.
 - **Avaliação automática**: um conjunto de perguntas reais com as respostas esperadas, para
   medir a qualidade a cada mudança no prompt ou no divisor.
 

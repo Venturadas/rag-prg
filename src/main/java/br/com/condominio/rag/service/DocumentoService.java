@@ -27,6 +27,7 @@ import org.springframework.util.StringUtils;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Regras de negócio dos documentos: envio (ingestão), listagem e exclusão.
@@ -42,11 +43,11 @@ public class DocumentoService {
     /**
      * Na hora de gerar o embedding, o Spring AI junta os metadados ao texto do trecho. Título, tipo,
      * capítulo e rótulo ajudam a busca ("obras" no nome do capítulo aproxima o artigo de uma pergunta
-     * sobre obras). Já ids, páginas e datas só atrapalhariam, então ficam de fora do embedding.
+     * sobre obras). Já ids, visitante, páginas e datas só atrapalhariam, então ficam de fora do embedding.
      * O texto gravado no banco continua sendo só o do documento.
      */
     private static final DefaultContentFormatter FORMATO_DO_EMBEDDING = DefaultContentFormatter.builder()
-            .withExcludedEmbedMetadataKeys(MetadadosTrecho.DOCUMENTO_ID, MetadadosTrecho.DATA_DOCUMENTO,
+            .withExcludedEmbedMetadataKeys(MetadadosTrecho.DOCUMENTO_ID, MetadadosTrecho.VISITANTE, MetadadosTrecho.DATA_DOCUMENTO,
                     MetadadosTrecho.PAGINA_INICIAL, MetadadosTrecho.PAGINA_FINAL)
             .build();
 
@@ -55,15 +56,17 @@ public class DocumentoService {
     private final LeitorPdf leitorPdf;
     private final DivisorJuridico divisor;
     private final TransactionTemplate transacao;
+    private final LimiteDeUso limite;
 
     // Injeção pelo construtor: as dependências ficam explícitas e o teste pode passar versões falsas.
     public DocumentoService(DocumentoRepository repositorio, VectorStore vectorStore, LeitorPdf leitorPdf,
-                            DivisorJuridico divisor, TransactionTemplate transacao) {
+                            DivisorJuridico divisor, TransactionTemplate transacao, LimiteDeUso limite) {
         this.repositorio = repositorio;
         this.vectorStore = vectorStore;
         this.leitorPdf = leitorPdf;
         this.divisor = divisor;
         this.transacao = transacao;
+        this.limite = limite;
     }
 
     public DocumentoResponse cadastrar(NovoDocumento novo) {
@@ -71,6 +74,8 @@ public class DocumentoService {
             throw new DadosInvalidosException(
                     "Informe a data da assembleia: é ela que diz se a ata mudou alguma regra mais antiga.");
         }
+
+        limite.registrarEnvio();
 
         // 1. Trabalho pesado fora da transação: não segura conexão do banco enquanto lê o PDF.
         List<PaginaPdf> paginas = leitorPdf.lerPaginas(novo.conteudo());
@@ -83,10 +88,10 @@ public class DocumentoService {
 
         // 2. Documento e trechos são gravados juntos: ou entra tudo, ou nada (se o embedding falhar,
         //    o documento não fica "pela metade" na lista).
-        //    Os embeddings são gerados dentro da transação. Aceitável aqui porque o envio é raro e só o
-        //    síndico faz; se virasse gargalo, daria para gerar os embeddings antes e só gravar aqui dentro.
+        //    Os embeddings são gerados dentro da transação. Aceitável aqui porque o limite
+        //    de envios por hora mantém o volume baixo; se virasse gargalo, daria para gerar os embeddings antes e só gravar aqui dentro.
         Documento documento = transacao.execute(status -> {
-            Documento salvo = repositorio.save(new Documento(titulo, novo.tipo(), novo.dataDocumento(),
+            Documento salvo = repositorio.save(new Documento(novo.visitante(), titulo, novo.tipo(), novo.dataDocumento(),
                     nomeArquivo, paginas.size(), trechos.size()));
             gravarTrechos(salvo, trechos);
             return salvo;
@@ -97,16 +102,19 @@ public class DocumentoService {
         return DocumentoResponse.de(documento);
     }
 
-    public List<DocumentoResponse> listar() {
-        return repositorio.findAllByOrderByEnviadoEmDesc().stream()
+    public List<DocumentoResponse> listar(UUID visitante) {
+        return repositorio.findByVisitanteOrderByEnviadoEmDesc(visitante).stream()
                 .map(DocumentoResponse::de)
                 .toList();
     }
 
-    /** Apaga o documento e todos os trechos dele, na mesma transação. */
+    /**
+     * Apaga o documento e todos os trechos dele, na mesma transação.
+     * Documento de outro visitante responde "não encontrado", para nem revelar que ele existe.
+     */
     @Transactional
-    public void excluir(Long id) {
-        Documento documento = repositorio.findById(id)
+    public void excluir(UUID visitante, Long id) {
+        Documento documento = repositorio.findByIdAndVisitante(id, visitante)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Documento " + id + " não encontrado."));
 
         vectorStore.delete(new FilterExpressionBuilder().eq(MetadadosTrecho.DOCUMENTO_ID, id).build());
@@ -133,6 +141,7 @@ public class DocumentoService {
     private static Document paraDocumentoDoVectorStore(Documento documento, Trecho trecho) {
         Map<String, Object> metadados = new HashMap<>();
         metadados.put(MetadadosTrecho.DOCUMENTO_ID, documento.getId());
+        metadados.put(MetadadosTrecho.VISITANTE, documento.getVisitante().toString());
         metadados.put(MetadadosTrecho.TITULO, documento.getTitulo());
         metadados.put(MetadadosTrecho.TIPO, documento.getTipo().name());
         metadados.put(MetadadosTrecho.PAGINA_INICIAL, trecho.paginaInicial());

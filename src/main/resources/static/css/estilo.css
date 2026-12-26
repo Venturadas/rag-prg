@@ -260,6 +260,11 @@ textarea {
   color: var(--grafite);
 }
 
+/* Convite para enviar o primeiro documento, ou os nomes dos que já estão em uso. */
+.convite {
+  margin-top: 1.25rem;
+}
+
 .sugestoes {
   display: flex;
   flex-wrap: wrap;
@@ -503,6 +508,7 @@ textarea {
 
 /* ===== Botões ===== */
 .botao {
+  text-decoration: none; /* alguns botões são links */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -638,27 +644,24 @@ textarea {
   color: var(--apagado);
 }
 
-/* ===== Área do síndico e formulários ===== */
-.area-do-sindico {
-  margin-top: 3rem;
+/* ===== Painel de envio e formulários ===== */
+.painel {
+  margin-top: 1.5rem;
   padding: 1.5rem 1.25rem;
   border-top: 4px solid var(--capa);
   border-radius: 0 0 12px 12px;
   background: var(--papel);
 }
 
-.sessao {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+.painel__aviso {
+  margin-top: 1.25rem;
+  color: var(--apagado);
+  font-size: 0.95rem;
 }
 
 .formulario {
   display: grid;
   gap: 1.1rem;
-  margin-top: 1.25rem;
 }
 
 .formulario__linha {
@@ -681,7 +684,6 @@ textarea {
 }
 
 .campo input[type="text"],
-.campo input[type="password"],
 .campo input[type="date"] {
   width: 100%;
   min-height: 2.75rem;
@@ -872,7 +874,7 @@ textarea {
     grid-template-columns: 1fr 1fr;
   }
 
-  .area-do-sindico {
+  .painel {
     padding: 2rem;
   }
 }
